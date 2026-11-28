@@ -654,6 +654,18 @@ local function CreateCastRing(orb)
 	local animator = CreateFrame("Frame", nil, orb)
 	animator:Hide()
 
+	-- The client drops textures nothing has used for a while, and a swipe shows nothing while its texture
+	-- loads. Swapped in one by one, the flow frames would each load in turn on the first cast after a quiet
+	-- spell, so the ring flickered (seen in game). Each frame is held by an invisible texture, which keeps
+	-- them all loaded.
+	for i = 1, FLOW_FRAMES do
+		local keep = orb:CreateTexture(nil, "BACKGROUND")
+		keep:SetTexture(FLOW_TEXTURES[i])
+		keep:SetSize(1, 1)
+		keep:SetPoint("CENTER")
+		keep:SetAlpha(0)
+	end
+
 	-- Only for casts: channels drain from the start, and empowered spells end when the key comes up.
 	local isPlainCast = false
 	local function ShowLatency()

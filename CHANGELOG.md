@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.13
+
+- Fixed the animated cast ring flickering on the first cast, global cooldown or swing after a while without casting
+
 ## 0.3.12
 
 - Fixed the cast ring's latency showing as a full red ring instead of a thin slice at the end of the cast
