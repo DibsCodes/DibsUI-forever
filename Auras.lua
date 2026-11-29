@@ -1,7 +1,8 @@
 local _, ns = ...
 
--- Buffs whose full duration is longer than this are long buffs, along with buffs that never expire.
-local LONG_BUFF_SECONDS = 120
+-- Buffs whose full duration is longer than the cutoff are long buffs, along with buffs that never
+-- expire. The player picks the cutoff in the short buffs' settings; the built-in list is for 2 minutes.
+local DEFAULT_CUTOFF = 120
 local TIME_GAP = 1 -- between an icon and its time text
 local BORDER = 1
 local LIST_TEXT_GAP = 4 -- between an icon and its name and time in list mode
@@ -17,6 +18,8 @@ ns.AuraTextSizeRange = { min = 6, max = 24, step = 1 }
 ns.AuraOffsetRange = { min = -2000, max = 2000, step = 1 }
 -- Moves a buff's time or name text from where it normally sits. Positive Y is up.
 ns.AuraTextOffsetRange = { min = -50, max = 50, step = 1 }
+-- The longest a short buff can last, in seconds.
+ns.AuraCutoffRange = { min = 10, max = 600, step = 10 }
 
 ns.AuraPoints = {
 	{ key = "TOPLEFT", label = "Top left" },
@@ -112,6 +115,7 @@ local GROUP_DEFAULTS = {
 	},
 	playerShortBuffs = {
 		enabled = true,
+		cutoff = DEFAULT_CUTOFF,
 		iconSize = 26,
 		spacing = 4,
 		textSize = 10,
@@ -262,6 +266,7 @@ local NUMBER_RANGES = {
 	textSize = ns.AuraTextSizeRange,
 	textX = ns.AuraTextOffsetRange,
 	textY = ns.AuraTextOffsetRange,
+	cutoff = ns.AuraCutoffRange,
 	x = ns.AuraOffsetRange,
 	y = ns.AuraOffsetRange,
 }
@@ -625,16 +630,20 @@ end
 -- Spell IDs of the buffs long enough to be long buffs. Blizzard's containers sort buffs by this list
 -- themselves, even while buffs are secret. It starts from every long aura in the game client
 -- (SpellDurations.lua) and takes in the durations DibsUI sees, which win, so talents and hotfixes
--- count. A buff on neither shows with the short buffs until it can be read.
+-- count. A buff on neither shows with the short buffs until it can be read. The built-in list is for
+-- the default 2 minute cutoff, so with another cutoff a buff DibsUI hasn't seen yet can land in the
+-- wrong group until it's seen once.
 local longSpells = {}
+local longCutoff = DEFAULT_CUTOFF -- the cutoff longSpells was built for
 -- How many buffs each group showed when they could last be read, which sizes the frames' drag handles.
 local readableCounts = { long = 0, all = 0 }
 
 local function IsLongDuration(duration)
-	return duration == 0 or duration > LONG_BUFF_SECONDS
+	return duration == 0 or duration > longCutoff
 end
 
 local function RebuildLongSpells()
+	longCutoff = ns.db.auras.playerShortBuffs.cutoff
 	wipe(longSpells)
 	for _, spellID in ipairs(ns.LongBuffSpells or {}) do
 		longSpells[spellID] = true
@@ -1474,6 +1483,11 @@ end
 
 -- Puts every group where the current profile says, with what it should show.
 function ns.RefreshAuraFrames()
+	-- A new cutoff, from the slider or another profile, sorts every learned buff again.
+	if ns.db.auras.playerShortBuffs.cutoff ~= longCutoff then
+		RebuildLongSpells()
+		LearnBuffs()
+	end
 	for key, group in pairs(groups) do
 		group.settings = ns.db.auras[key]
 		UpdateGroup(group)

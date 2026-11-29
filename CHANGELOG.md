@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.15
+
+- New: choose how long a buff can last and still count as a short buff. On the Buffs & Debuffs page, pick Player short buffs and use Short buffs last up to (seconds): drag the slider or type a number from 10 to 600. It starts at 120, the same as before, and each profile keeps its own
+- With anything but 120, a buff DibsUI hasn't seen on you yet can show in the wrong group the first time you get it, and moves to the right one after that
+
 ## 0.3.14
 
 - New: hover the player, target or focus frame to see the unit's tooltip, the same as Blizzard's frames. Each of those pages has a Hide tooltip in combat switch

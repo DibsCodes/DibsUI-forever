@@ -859,6 +859,16 @@ local function BuildAuras(content)
 	local anchoredNote = anchoredCard:Add(CreateLabel(anchoredCard, "GameFontHighlightSmall", ""), 4)
 	anchoredNote:SetWordWrap(true)
 
+	-- Which buffs count as short: only the short buffs have it. Plain seconds, so the box beside the
+	-- slider takes a typed number as it shows it.
+	local cutoffCard = CreateCard(content, "Which buffs")
+	local cutoffAccess = Field("cutoff")
+	local cutoff = cutoffCard:Add(CreateSliderRow(cutoffCard, "Short buffs last up to (seconds)", ns.AuraCutoffRange, FormatSize,
+		function() return cutoffAccess.get() or ns.AuraCutoffRange.min end, cutoffAccess.set))
+	AddSync(cutoff, cutoff.Sync)
+	cutoffCard:Add(CreateHint(cutoffCard,
+		"Buffs this long or shorter show here. Longer ones, and buffs that last until cancelled, go to Player long buffs. Type an exact number in the box and press Enter, or drag the slider. Away from 120, a buff DibsUI hasn't seen on you yet can land in the wrong group the first time you get it."), 4)
+
 	-- Then the icons: standard mode
 	local iconCard = CreateCard(content, "Icons")
 	Slider(iconCard, "Icon size", ns.AuraIconSizeRange, Field("iconSize"))
@@ -889,7 +899,7 @@ local function BuildAuras(content)
 	local timeCard = CreateCard(content, "Time")
 	TextChoices(timeCard, ListField, { font = "timeFont", size = "timeSize", color = "timeColor", x = "timeX", y = "timeY" })
 
-	local settingsCards = { modeCard, positionCard, anchoredCard, iconCard, listIconCard, textCard, nameCard, timeCard }
+	local settingsCards = { modeCard, positionCard, anchoredCard, cutoffCard, iconCard, listIconCard, textCard, nameCard, timeCard }
 
 	function refresh()
 		for _, entry in ipairs(groupRows) do
@@ -913,6 +923,7 @@ local function BuildAuras(content)
 		positionCard:SetShown(not isAnchored)
 		anchoredCard:SetShown(isAnchored)
 		anchoredNote:SetText(selected.anchorNote or "")
+		cutoffCard:SetShown(selected.key == "playerShortBuffs")
 
 		-- Anchored groups take their growth and width from the frame they sit on.
 		growthRow:SetShown(not isAnchored)
