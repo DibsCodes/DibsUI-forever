@@ -153,6 +153,74 @@ local function LayoutBar(button)
 	end
 end
 
+-- Unit tooltips -----------------------------------------------------------------------------------
+
+-- Hovering a click area shows its unit's tooltip, as Blizzard's unit frames do. hideKey is the profile
+-- switch on that frame's tab that keeps it hidden in combat. While the tooltip is ours, GameTooltip calls
+-- the owner's UpdateTooltip every so often, which keeps it current (a new target, combat starting).
+local hoveredButton
+
+local function HideOwnTooltip(button)
+	button.UpdateTooltip = nil
+	if GameTooltip:GetOwner() == button then
+		GameTooltip:Hide()
+	end
+end
+
+local function ShowUnitTooltip(button)
+	local unit = button:GetAttribute("unit")
+	if not unit or not UnitExists(unit) or (ns.db[button.tooltipHideKey] and InCombatLockdown()) then
+		HideOwnTooltip(button)
+		return
+	end
+	GameTooltip_SetDefaultAnchor(GameTooltip, button)
+	if GameTooltip:SetUnit(unit) then
+		button.UpdateTooltip = ShowUnitTooltip
+	else
+		button.UpdateTooltip = nil
+	end
+end
+
+local function OnTooltipEnter(button)
+	hoveredButton = button
+	ShowUnitTooltip(button)
+end
+
+local function OnTooltipLeave(button)
+	if hoveredButton == button then
+		hoveredButton = nil
+	end
+	button.UpdateTooltip = nil
+	if GameTooltip:GetOwner() == button then
+		GameTooltip:FadeOut()
+	end
+end
+
+-- Combat lockdown only starts after PLAYER_REGEN_DISABLED, so the tooltip goes here rather than waiting
+-- for its next update. When combat ends it comes back if the mouse is still on the frame.
+local tooltipEvents = CreateFrame("Frame")
+tooltipEvents:RegisterEvent("PLAYER_REGEN_DISABLED")
+tooltipEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+tooltipEvents:SetScript("OnEvent", function(_, event)
+	local button = hoveredButton
+	if not button or not ns.db then
+		return
+	end
+	if event == "PLAYER_REGEN_DISABLED" then
+		if ns.db[button.tooltipHideKey] then
+			HideOwnTooltip(button)
+		end
+	elseif button:IsVisible() and button:IsMouseOver() then
+		ShowUnitTooltip(button)
+	end
+end)
+
+function ns.AddUnitTooltip(button, hideKey)
+	button.tooltipHideKey = hideKey
+	button:HookScript("OnEnter", OnTooltipEnter)
+	button:HookScript("OnLeave", OnTooltipLeave)
+end
+
 -- role is "player" or "target", and the bar goes on that frame's side of the orb (ns.GetSide): -1 for
 -- the left wing and 1 for the right. The bar is two separate things. The secure
 -- button is an invisible click area: left click targets the unit, right click opens its menu.
@@ -168,6 +236,7 @@ local function CreateBar(name, unit, spec, role, visualParent)
 	button:SetAttribute("unit", unit)
 	button:SetAttribute("*type1", "target")
 	button:SetAttribute("*type2", "togglemenu")
+	ns.AddUnitTooltip(button, role == "player" and "hidePlayerTooltipInCombat" or "hideTargetTooltipInCombat")
 
 	local body = CreateFrame("Frame", nil, visualParent)
 	body:SetFrameLevel(ns.Level.bar)

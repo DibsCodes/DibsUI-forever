@@ -1002,9 +1002,53 @@ local function GetBarUnitRatio(group, body)
 	return holderScale > 0 and body:GetEffectiveScale() / holderScale or 1
 end
 
+-- The spell IDs on DibsUI-Options' Hidden Auras tab for a group's kind, or nil with an older Options.
+local function GetHiddenIDs(group)
+	local options = DibsUIOptions
+	if not (options and options.GetHiddenAuraIDs) then
+		return nil
+	end
+	local hidden = options:GetHiddenAuraIDs(group.spec.filter == "HARMFUL" and "debuffs" or "buffs")
+	return hidden and next(hidden) ~= nil and hidden or nil
+end
+
+-- filters with the hidden auras left out as well. Blizzard checks the exclusions before the inclusions,
+-- so long buffs' include list needs no change; short buffs' exclude list takes both.
+local function WithHidden(filters, hidden)
+	if not hidden then
+		return filters
+	end
+	local merged = {}
+	for key, value in pairs(filters or {}) do
+		merged[key] = value
+	end
+	local excluded = merged.excludeSpellIDs
+	if excluded then
+		local both = {}
+		for spellID in pairs(excluded) do
+			both[spellID] = true
+		end
+		for spellID in pairs(hidden) do
+			both[spellID] = true
+		end
+		merged.excludeSpellIDs = both
+	else
+		merged.excludeSpellIDs = hidden
+	end
+	return merged
+end
+
 -- The aura groups in a group's container, with what each lets through right now.
 local function GetAuraGroups(group)
-	return group.spec.auraGroups or { { name = "buffs", sizeField = "iconSize", filters = GetCandidateFilters(group.key) } }
+	local hidden = GetHiddenIDs(group)
+	if not group.spec.auraGroups then
+		return { { name = "buffs", sizeField = "iconSize", filters = WithHidden(GetCandidateFilters(group.key), hidden) } }
+	end
+	local list = {}
+	for i, auraGroup in ipairs(group.spec.auraGroups) do
+		list[i] = { name = auraGroup.name, sizeField = auraGroup.sizeField, filters = WithHidden(auraGroup.filters, hidden) }
+	end
+	return list
 end
 
 -- How a group's icons are laid out. The same numbers drive Blizzard's container and the test icons,
@@ -1736,7 +1780,15 @@ function ns.CreateAuraFrames()
 		UndoFocusScale()
 		ns.RefreshAuraFrames()
 	end
-	hooksecurefunc(ns, "SetTextStyle", RefreshAnchoredGroups)
+	-- The Hidden Auras lists changed. Combat's end refreshes everything anyway, so a change in combat waits.
+	if DibsUIOptions and DibsUIOptions.GetHiddenAuraIDs then
+		DibsUIOptions:RegisterCallback("HiddenAurasChanged", function()
+			if not InCombatLockdown() then
+				ns.RefreshAuraFrames()
+			end
+		end)
+	end
+		hooksecurefunc(ns, "SetTextStyle", RefreshAnchoredGroups)
 	hooksecurefunc(ns, "RefreshAllText", RefreshAnchoredGroups)
 
 	local events = CreateFrame("Frame")

@@ -1157,6 +1157,7 @@ function ns.CreateFocus()
 	button:SetAttribute("unit", UNIT)
 	button:SetAttribute("*type1", "target")
 	button:SetAttribute("*type2", "togglemenu")
+	ns.AddUnitTooltip(button, "hideFocusTooltipInCombat")
 	RegisterUnitWatch(button)
 
 	-- Everything visible is on a plain frame beside the button, so it can also show the stand-in.

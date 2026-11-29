@@ -29,6 +29,10 @@ local PROFILE_DEFAULTS = {
 	focusScale = 1,
 	focusEnabled = true, -- off, Blizzard's focus frame is used instead
 	focusRangeFade = true, -- the focus frame fades while out of range
+	-- Hovering a frame shows its unit's tooltip; these keep it hidden in combat, per frame tab.
+	hidePlayerTooltipInCombat = false,
+	hideTargetTooltipInCombat = false,
+	hideFocusTooltipInCombat = false,
 	focusX = -560, -- its orb centre, relative to the bottom centre of the screen, in UIParent units
 	focusY = 580,
 	showSurnames = false,
@@ -268,7 +272,8 @@ function ns.CleanProfile(profile)
 	if type(profile.masterFont) ~= "string" then
 		profile.masterFont = nil
 	end
-	for _, key in ipairs({ "showPet", "showManaSpark", "showManaPrediction", "showSwingTimer", "showCastIcon", "castAnimated", "castGCD", "castLatency", "lowHealthGlow", "focusEnabled", "focusRangeFade" }) do
+	for _, key in ipairs({ "showPet", "showManaSpark", "showManaPrediction", "showSwingTimer", "showCastIcon", "castAnimated", "castGCD", "castLatency", "lowHealthGlow", "focusEnabled", "focusRangeFade",
+		"hidePlayerTooltipInCombat", "hideTargetTooltipInCombat", "hideFocusTooltipInCombat" }) do
 		if type(profile[key]) ~= "boolean" then
 			profile[key] = PROFILE_DEFAULTS[key]
 		end
@@ -655,6 +660,11 @@ function ns.SetPetShown(shown)
 		ns.db.showPet = shown
 		ns.UpdatePetShown()
 	end
+end
+
+-- Tooltips are only read on hover, so this works in combat too. key is one of the hide*TooltipInCombat keys.
+function ns.SetTooltipHiddenInCombat(key, hidden)
+	ns.db[key] = hidden
 end
 
 -- The orb and cast ring settings aren't protected, so they all work in combat.

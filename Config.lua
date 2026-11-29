@@ -449,6 +449,9 @@ local function CreateFrameLookCard(content, spec)
 		function() return ns.GetFrameWidth(spec.outerFrame) end,
 		function(value) ns.SetFrameWidth(spec.outerFrame, value) end,
 		{ pair = "outer", names = { "pet bar", "target of target bar" } }))
+	local tooltip = card:Add(CreateToggleRow(card, "Hide tooltip in combat", function(checked)
+		ns.SetTooltipHiddenInCombat(spec.tooltipKey, checked)
+	end), 4)
 	width.OnLinkChanged = function() width:Sync() end
 	outerWidth.OnLinkChanged = function() outerWidth:Sync() end
 
@@ -456,6 +459,7 @@ local function CreateFrameLookCard(content, spec)
 		width:Sync()
 		outerWidth:Sync()
 		shown.toggle:SetChecked(spec.isShown())
+		tooltip.toggle:SetChecked(ns.db[spec.tooltipKey])
 	end
 
 	function card:SetCombatLocked(locked)
@@ -487,6 +491,7 @@ local function BuildPlayer(content, _, relayout)
 		frame = "player", widthLabel = "Player bar width",
 		toggleLabel = "Show pet frame", setShown = ns.SetPetShown, isShown = function() return ns.db.showPet end,
 		outerFrame = "pet", outerLabel = "Pet bar width",
+		tooltipKey = "hidePlayerTooltipInCombat",
 	})
 	local playerCards, playerRefresh = CreateTextEditor(content, { "playerName", "playerLeft", "playerRight", "pvpTimer" }, relayout)
 	local petCards, petRefresh = CreateTextEditor(content, { "petName", "petCenter" }, relayout)
@@ -509,6 +514,7 @@ local function BuildTarget(content, _, relayout)
 		toggleLabel = "Show target of target", setShown = ns.SetTargetOfTargetShown,
 		isShown = function() return ns.db.showTargetOfTarget end,
 		outerFrame = "tot", outerLabel = "Target of target width",
+		tooltipKey = "hideTargetTooltipInCombat",
 	})
 	local targetCards, targetRefresh = CreateTextEditor(content, { "targetName", "targetLevel", "targetRight", "targetPowerRight" }, relayout)
 	local totCards, totRefresh = CreateTextEditor(content, { "totName", "totLevel" }, relayout)
@@ -538,6 +544,9 @@ local function BuildFocus(content, _, relayout)
 	local scale = lookCard:Add(CreateSliderRow(lookCard, "Focus frame scale", ns.ScaleRange, FormatScale,
 		function() return ns.db.focusScale end, ns.SetFocusScale))
 	local rangeFade = lookCard:Add(CreateToggleRow(lookCard, "Fade when out of range", ns.SetFocusRangeFade), 4)
+	local tooltip = lookCard:Add(CreateToggleRow(lookCard, "Hide tooltip in combat", function(checked)
+		ns.SetTooltipHiddenInCombat("hideFocusTooltipInCombat", checked)
+	end))
 	lookCard:Add(CreateHint(lookCard,
 		"Press Unlock frames at the top of this window to drag the focus frame. With no focus it shows you as a stand-in, casting, so you can see its texts."), 8)
 
@@ -552,6 +561,7 @@ local function BuildFocus(content, _, relayout)
 			width:Sync()
 			scale:Sync()
 			rangeFade.toggle:SetChecked(ns.db.focusRangeFade)
+			tooltip.toggle:SetChecked(ns.db.hideFocusTooltipInCombat)
 		end, focusRefresh),
 		SetCombatLocked = function(locked)
 			enabled:SetEnabled(not locked)

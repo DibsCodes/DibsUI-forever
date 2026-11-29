@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.14
+
+- New: hover the player, target or focus frame to see the unit's tooltip, the same as Blizzard's frames. Each of those pages has a Hide tooltip in combat switch
+- New: buffs and debuffs you list on the new Hidden Auras tab are hidden on the player, target and focus frames. Needs DibsUI-Options 0.2.5
+
 ## 0.3.13
 
 - Fixed the animated cast ring flickering on the first cast, global cooldown or swing after a while without casting
