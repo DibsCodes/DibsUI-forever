@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.16
+
+- New theme: Gunmetal. The Default look in dark grey and dark bronze, with black behind the bars and orb. Pick it under General > Look & feel > Theme
+
 ## 0.3.15
 
 - New: choose how long a buff can last and still count as a short buff. On the Buffs & Debuffs page, pick Player short buffs and use Short buffs last up to (seconds): drag the slider or type a number from 10 to 600. It starts at 120, the same as before, and each profile keeps its own

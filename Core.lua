@@ -9,11 +9,14 @@ end
 -- Border art themes, picked on the General page. A theme lists only the textures it replaces, from
 -- Media\Themes\<folder>; everything else is shared. rimScale: how big the orb rim is drawn, as a
 -- multiple of the orb, for themes whose rim has ornament reaching past the shipped one.
--- The themed art is made with devResources/DibsUI/art/theme_art.py.
+-- The themed art is made with devResources/DibsUI/art/theme_art.py (Bronze) and recolor_theme.py (Gunmetal).
 ns.Themes = {
 	{ key = "default", label = "Default", description = "Brushed silver and gold." },
 	{ key = "bronze", label = "Bronze", description = "Rough cast bronze with a carved eagle.", folder = "Bronze",
 		textures = { OrbFrame = true, BarHealthFrame = true, BarPowerFrame = true, BarPetFrame = true }, rimScale = 1.25 },
+	{ key = "gunmetal", label = "Gunmetal", description = "Default's shapes in dark grey and dark bronze, on black.", folder = "Gunmetal",
+		textures = { OrbFrame = true, BarHealthFrame = true, BarPowerFrame = true, BarPetFrame = true,
+			OrbBack = true, BarHealthBack = true, BarPowerBack = true, BarPetBack = true } },
 }
 ns.ThemesByKey = {}
 local themeable = {} -- every texture name some theme replaces
