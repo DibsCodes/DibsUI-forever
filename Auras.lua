@@ -53,15 +53,18 @@ ns.AuraAnchorTargets = {
 	{ key = "minimap", label = "Minimap" },
 	-- Moves up above the pet bar and its name while there's a pet.
 	{ key = "player", label = "DibsUI player bar" },
+	-- The player bar and the name above it, however tall the name's text is. Stays put with a pet out.
+	{ key = "playerHealth", label = "Player bar + name" },
 	-- The focus frame's bars, from the inner end of the health bar to its tip, health top to power bottom.
 	{ key = "focus", label = "DibsUI focus frame" },
 }
 
 -- The five groups the settings list. Only the ones marked built exist so far. Anchored groups sit on a
 -- DibsUI frame and take their place and width from it, so they have no position or growth settings.
+-- The short buffs are only anchored in standard mode: their list is placed like any other.
 ns.AuraGroups = {
 	{ key = "playerLongBuffs", label = "Player long buffs", built = true, hasListMode = true },
-	{ key = "playerShortBuffs", label = "Player short buffs", built = true, anchored = true,
+	{ key = "playerShortBuffs", label = "Player short buffs", built = true, anchored = true, hasListMode = true,
 		anchorNote = "Sits above the player bar, as wide as it and clear of your name, and fills right, then up. If DibsUI-Stacked puts the target on top, the player bar is turned upside down under the orb, and these sit under it and your name, filling down." },
 	{ key = "playerDebuffs", label = "Player debuffs", built = true, hasListMode = true },
 	{ key = "targetBuffs", label = "Target buffs", built = true },
@@ -80,7 +83,7 @@ local function ByKey(list)
 	return index
 end
 
--- Player long buffs and debuffs can also show as a list, with its own settings.
+-- The player's buffs and debuffs can also show as a list, with its own settings.
 ns.AuraModes = {
 	{ key = "standard", label = "Standard", description = "A grid of icons with the time under each." },
 	{ key = "list", label = "List", description = "One per line, longest at the top, with the name and time beside each icon." },
@@ -122,6 +125,7 @@ local GROUP_DEFAULTS = {
 		textColor = { 1, 0.82, 0 },
 		textX = 0,
 		textY = 0,
+		mode = "standard",
 	},
 	-- Beside the player bar's outer end, filling up. List mode is the default and has its own place.
 	playerDebuffs = {
@@ -222,8 +226,16 @@ local LIST_DEFAULTS = {
 }
 
 -- Where a group's list mode differs: the player's debuffs rise from beside the player bar, with the
--- icons on the side nearest it.
+-- icons on the side nearest it. The short buffs rise from the bar's top left, over the name, with the
+-- icons flush with the bar's left edge, at the size they are in standard mode.
 local LIST_OVERRIDES = {
+	playerShortBuffs = {
+		growUp = true,
+		iconSize = 26,
+		point = "BOTTOMLEFT",
+		anchorTo = "playerHealth",
+		anchorPoint = "TOPLEFT",
+	},
 	playerDebuffs = {
 		iconSide = "RIGHT",
 		growUp = true,
@@ -374,6 +386,8 @@ local function GetAnchorTarget(key)
 		return Minimap
 	elseif key == "player" then
 		return ns.playerAuraAnchor or UIParent
+	elseif key == "playerHealth" then
+		return ns.playerHealthAnchor or UIParent
 	elseif key == "focus" then
 		return ns.focusAuraAnchor or UIParent
 	end
@@ -529,7 +543,7 @@ local function GetPositionFlips(group, position)
 	if not position.anchorTo then
 		return false, false
 	end
-	local onPlayer = position.anchorTo == "player"
+	local onPlayer = position.anchorTo == "player" or position.anchorTo == "playerHealth"
 	local flipX = ns.GetSide("player") > 0 and (onPlayer or (group.key == "targetBuffs" and position.anchorTo == "orb"))
 	local flipY = onPlayer and ns.IsTargetOnTop()
 	return flipX, flipY
@@ -596,6 +610,11 @@ end
 
 local function IsListMode(settings)
 	return settings.mode == "list"
+end
+
+-- Whether a group sits on its bar rather than where its settings put it. A list is always placed.
+local function IsOnBar(group)
+	return group.spec.bar ~= nil and not IsListMode(group.settings)
 end
 
 local function GetMode(group)
@@ -1256,7 +1275,7 @@ end
 local function PlaceHolder(group)
 	local holder = group.holder
 	holder:ClearAllPoints()
-	if group.spec.bar then
+	if IsOnBar(group) then
 		local body = GetBarBody(group)
 		if body then
 			-- The clearance is in the bar's units, and an offset is in the holder's.
@@ -1458,7 +1477,7 @@ function ns.UpdateAuraMovers()
 			if not unlocked then
 				FinishMoving(group)
 			end
-			group.mover:SetShown(unlocked and IsGroupEnabled(group.key))
+			group.mover:SetShown(unlocked and IsGroupEnabled(group.key) and not IsOnBar(group))
 		end
 	end
 end
@@ -1631,6 +1650,7 @@ local function CreateContainers()
 	CreateContainer(groups.playerLongBuffs, "standard")
 	CreateContainer(groups.playerLongBuffs, "list")
 	CreateContainer(groups.playerShortBuffs, "standard")
+	CreateContainer(groups.playerShortBuffs, "list")
 	CreateContainer(groups.targetBuffs, "standard")
 	CreateContainer(groups.targetDebuffs, "standard")
 	CreateContainer(groups.focusBuffs, "standard")
@@ -1695,12 +1715,31 @@ local function GetShownTop(group)
 	return group.holder:GetTop(), group.holder:GetEffectiveScale()
 end
 
+-- Whether a list stands over the player bar, rather than somewhere the player has moved it to.
+local function IsListOverBar(group)
+	local anchorTo = group.settings.list.anchorTo
+	if anchorTo ~= "playerHealth" and anchorTo ~= "player" then
+		return false
+	end
+	local body = DibsUIPlayerHealth.body
+	local left, right = group.holder:GetLeft(), group.holder:GetRight()
+	if not (left and body:GetLeft()) then
+		return false
+	end
+	local ratio = GetBarUnitRatio(group, body)
+	return left < body:GetRight() * ratio and right > body:GetLeft() * ratio and group.holder:GetTop() > body:GetTop() * ratio
+end
+
 -- The top of the player's short buffs while they show above the player bar.
 function ns.GetShortBuffsTop()
+	local group = groups.playerShortBuffs
 	if ns.GetAuraPlacement("player") ~= "above" then
 		return
 	end
-	return GetShownTop(groups.playerShortBuffs)
+	if group and IsListMode(group.settings) and not IsListOverBar(group) then
+		return
+	end
+	return GetShownTop(group)
 end
 
 -- The top of the target's debuffs while they show above the target bar.
@@ -1730,6 +1769,10 @@ function ns.CreateAuraFrames()
 	local petBody = DibsUIPetHealth and DibsUIPetHealth.body
 	local playerAnchor = CreateFrame("Frame", nil, ns.root)
 	ns.playerAuraAnchor = playerAnchor
+	-- What "Player bar + name" attaches to: the bar's left and right edges, and from it to clear
+	-- of the player's name, which is above the bar, or under it when the bar is upside down.
+	local healthAnchor = CreateFrame("Frame", nil, ns.root)
+	ns.playerHealthAnchor = healthAnchor
 	-- With the player bar upside down under the orb, what's attached here hangs down instead, so the span
 	-- drops below the pet bar and its name, which is under it too, rather than rising above them.
 	local function PlacePlayerAnchor()
@@ -1744,6 +1787,12 @@ function ns.CreateAuraFrames()
 		playerAnchor:ClearAllPoints()
 		playerAnchor:SetPoint("TOPLEFT", playerBody, "TOPLEFT", 0, lift)
 		playerAnchor:SetPoint("BOTTOMRIGHT", playerBody, "BOTTOMRIGHT", 0, lift)
+
+		local clearance = GetTextClearance({ "playerName" })
+		local below = ns.IsTargetOnTop()
+		healthAnchor:ClearAllPoints()
+		healthAnchor:SetPoint("TOPLEFT", playerBody, "TOPLEFT", 0, below and 0 or clearance)
+		healthAnchor:SetPoint("BOTTOMRIGHT", playerBody, "BOTTOMRIGHT", 0, below and -clearance or 0)
 	end
 	PlacePlayerAnchor()
 	if petBody then
@@ -1763,6 +1812,10 @@ function ns.CreateAuraFrames()
 	-- while the bars fade, like the long buffs.
 	local short = CreateGroup("playerShortBuffs", "Player short buffs", ns.root)
 	short.holder:SetIgnoreParentAlpha(true)
+	-- As a list they're placed by their settings instead, and can be dragged.
+	short.holder:SetMovable(true)
+	short.holder:SetDontSavePosition(true)
+	short.mover = CreateMover(short)
 
 	-- Target debuffs ride on the target bar's sliding wing, so they slide in and out with it, are cut off
 	-- at the orb the same way, and hide with it while there's no target.

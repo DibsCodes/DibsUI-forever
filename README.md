@@ -82,7 +82,7 @@ A World of Warcraft Forever addon that replaces the player, pet, target and targ
 - With one frame turned off, the other shows every buff
 - Long buffs can be placed anywhere, with a growth direction and frame width, or switched to List mode: one buff per line, longest at the top, with its name and time beside the icon
 - Weapon enchants, such as poisons and oils, show at the start of the long buffs
-- Short buffs sit above the player bar, as wide as it and clear of your name, filling right towards the orb, then up
+- Short buffs sit above the player bar, as wide as it and clear of your name, filling right towards the orb, then up. In List mode they rise from the bar's top left instead, one buff per line, with the icons flush with the bar's left edge and the names and times on their right
 - Hover a buff for its tooltip, and right-click it out of combat to cancel it
 - Icons can be skinned with Masque. Under a skin, Masque draws the icon borders, and debuff borders take the skin's shape in the debuff type's colour
 
@@ -295,7 +295,7 @@ The groups are listed down the left, each with its own switch. Click one to chan
 | Icon on the right | List: puts the icons down the right side, with the text on their left. |
 | Grow up | List: starts at the bottom and adds lines upwards, with the soonest to expire at the bottom, so the longest is still at the top. |
 | Name, Time | List: font, size, color, and X and Y offsets of each. The name lines up with the icon's top and the time with its bottom, and the offsets move them from there, from -50 to 50. |
-| Frame point, Attach to, Attach point, X offset, Y offset | Where the frame sits: a point of the frame, attached to a point of the screen, the DibsUI frames, the orb, the minimap or the player bar. Attached to the player bar, the frame moves up above the pet bar and its name while you have a pet. You can also drag it while frames are unlocked. |
+| Frame point, Attach to, Attach point, X offset, Y offset | Where the frame sits: a point of the frame, attached to a point of the screen, the DibsUI frames, the orb, the minimap or the player bar. Attached to the player bar, the frame moves up above the pet bar and its name while you have a pet; attached to the player bar + name, it clears your own name and stays put. You can also drag it while frames are unlocked. |
 
 **Player debuffs**
 
@@ -305,8 +305,11 @@ The same settings as the long buffs. They start in List mode, attached to the pl
 
 | Setting | What it does |
 |---|---|
+| Mode | Standard, a grid of icons above the player bar, or List, one buff per line. It starts in Standard. |
 | Icon size, Spacing | Size of the icons and the gap between them and between lines. |
-| Time text | Font, size, color, and X and Y offsets, as for the long buffs. |
+| Time text | Standard: font, size, color, and X and Y offsets, as for the long buffs. |
+| Icon on the right, Grow up, Name, Time | List: as for the long buffs. It starts with the icons on the left and Grow up on. |
+| Frame point, Attach to, Attach point, X offset, Y offset | List: where the frame sits, as for the long buffs. It starts at the top left of **Player bar + name**, which is the player bar with room for your name over it. You can also drag it while frames are unlocked. |
 
 **Target buffs**
 

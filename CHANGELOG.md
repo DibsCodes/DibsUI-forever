@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.17
+
+- New: short buffs can show as a list, one buff per line with its name and time beside the icon. On the Buffs & Debuffs page, pick Player short buffs and set Mode to List. The list rises from the top left of your health bar, just above your name, and you can drag it while frames are unlocked. Standard is still the default, so nothing changes until you switch
+- New place to attach buffs and debuffs: Player bar + name, which is the player bar with room for your name over it
+
 ## 0.3.16
 
 - New theme: Gunmetal. The Default look in dark grey and dark bronze, with black behind the bars and orb. Pick it under General > Look & feel > Theme

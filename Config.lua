@@ -845,7 +845,8 @@ local function BuildAuras(content)
 	Choices(modeCard, "Mode", ns.AuraModes, Field("mode"))
 	local modeHint = modeCard:Add(CreateHint(modeCard, ""))
 
-	-- Then position, of the mode in use. Anchored groups have none, and say where they sit instead.
+	-- Then position, of the mode in use. Anchored groups have none, and say where they sit instead,
+	-- unless they're in list mode.
 	local positionCard = CreateCard(content, "Position")
 	Choices(positionCard, "Frame point", ns.AuraPoints, PositionField("point"))
 	Choices(positionCard, "Attach to", ns.AuraAnchorTargets, PositionField("anchorTo"))
@@ -909,8 +910,8 @@ local function BuildAuras(content)
 		testRow.toggle:SetChecked(ns.auraTestMode)
 
 		local hasListMode = selected.hasListMode == true
-		local isAnchored = selected.anchored == true
 		local isList = IsList()
+		local isAnchored = selected.anchored == true and not isList
 		modeCard:SetShown(hasListMode)
 		if hasListMode then
 			modeHint:SetText(ns.AuraModesByKey[Get("mode")].description)
@@ -929,7 +930,7 @@ local function BuildAuras(content)
 		growthRow:SetShown(not isAnchored)
 		frameSize:SetShown(not isAnchored)
 		ownSize:SetShown(selected.hasOwnSize == true)
-		if not isAnchored then
+		if not selected.anchored then
 			-- Growth that fills up or down first wraps at the frame's height instead.
 			local growth = ns.AuraGrowthsByKey[Get("growth")]
 			local isVertical = growth.line == "UP" or growth.line == "DOWN"
