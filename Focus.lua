@@ -318,15 +318,10 @@ local function CreateOrb(parent, origin, level)
 	rimArt:SetPoint("CENTER", frame)
 
 	local indicators = CreateLayer(frame, level + 4)
-	local marker = indicators:CreateTexture(nil, "OVERLAY")
-	marker:SetSize(52, 52)
-	marker:SetPoint("CENTER", frame, "CENTER", 0, 66)
-	marker:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
-	marker:Hide()
 
 	return {
 		frame = frame, portrait = portrait, castLayer = castLayer,
-		rimArt = rimArt, indicators = indicators, marker = marker,
+		rimArt = rimArt, indicators = indicators,
 		rings = { ringOpen, ringLocked }, ringOpen = ringOpen, ringLocked = ringLocked,
 	}
 end
@@ -443,19 +438,6 @@ local function UpdatePower(unit, interpolation)
 	bar:SetValue(UnitPower(unit, powerType), interpolation)
 	bar.cap:SetAlpha(UnitPowerPercent(unit, powerType, false, VISIBLE_ABOVE_ZERO))
 	ns.ShowValue(powerText, unit, powerType)
-end
-
--- The raid marker sheet is a 4 by 4 grid; markers 1 to 8 are its top two rows.
-local function UpdateMarker(unit)
-	local index = GetRaidTargetIndex(unit)
-	local marker = orb.marker
-	if index and not issecretvalue(index) then
-		local column, row = (index - 1) % 4, math.floor((index - 1) / 4)
-		marker:SetTexCoord(column / 4, (column + 1) / 4, row / 4, (row + 1) / 4)
-		marker:Show()
-	else
-		marker:Hide()
-	end
 end
 
 -- Cast ring ---------------------------------------------------------------------------------------------
@@ -816,10 +798,10 @@ end
 -- Whole frame ------------------------------------------------------------------------------------------
 
 local function UpdateIdentity(unit)
-	ns.ShowName(nameText, UnitName(unit))
+	local firstName, surname = UnitName(unit)
+	ns.ShowName(nameText, firstName, surname, nil, GetRaidTargetIndex(unit))
 	UpdateNameColor(unit)
 	UpdateLevel(unit)
-	UpdateMarker(unit)
 end
 
 local function UpdateAll()
@@ -869,10 +851,8 @@ local function OnEvent(_, event, unit, ...)
 		UpdatePower(UNIT, SMOOTH)
 	elseif event == "UNIT_MAXPOWER" or event == "UNIT_DISPLAYPOWER" then
 		UpdatePower(UNIT, IMMEDIATE)
-	elseif event == "UNIT_NAME_UPDATE" or event == "UNIT_LEVEL" or event == "PLAYER_LEVEL_UP" then
+	elseif event == "UNIT_NAME_UPDATE" or event == "UNIT_LEVEL" or event == "PLAYER_LEVEL_UP" or event == "RAID_TARGET_UPDATE" then
 		UpdateIdentity(UNIT)
-	elseif event == "RAID_TARGET_UPDATE" then
-		UpdateMarker(UNIT)
 	elseif event == "UNIT_PORTRAIT_UPDATE" or event == "UNIT_MODEL_CHANGED" then
 		if not cast.active then
 			ShowPortrait(UNIT) -- not over a cast's spell icon

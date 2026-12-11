@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.18
+
+- New: raid markers (skull, cross, star and the rest) show just left of the name on the target, target of target and focus frames, centred with the name
+- Fixed: the focus frame's raid marker never showed. It used to sit above the orb and now sits by the name like the others
+
 ## 0.3.17
 
 - New: short buffs can show as a list, one buff per line with its name and time beside the icon. On the Buffs & Debuffs page, pick Player short buffs and set Mode to List. The list rises from the top left of your health bar, just above your name, and you can drag it while frames are unlocked. Standard is still the default, so nothing changes until you switch

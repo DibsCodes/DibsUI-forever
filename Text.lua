@@ -193,6 +193,26 @@ local SURNAME_COLOR = { 0.88, 0.87, 0.82 }
 local LEVEL_COLOR = { 1, 1, 0 }
 local NAME_GAP = 4
 
+-- A unit's raid marker, just left of its name and centred with it. Its index is secret to addons, so it only goes
+-- into the client's own formatting, as an inline texture, and only its type says whether there is one. A plain
+-- name isn't measured, so the marker is written into its text; in a row it's a text of its own beside the name.
+local MARKER_SCALE = 1.1 -- of the name's text size
+local MARKER_GAP = 4
+local MARKER_ICON = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_%d:%d:%d|t"
+local MARKER_AND_NAME = MARKER_ICON .. " %s"
+
+local function CreateMarker(parent, text)
+	local marker = parent:CreateFontString(nil, "OVERLAY")
+	marker:SetFontObject(GameFontNormal)
+	marker:SetPoint("RIGHT", text, "LEFT", -MARKER_GAP, 0)
+	marker:Hide()
+	return marker
+end
+
+local function HasMarker(text)
+	return type(text.markerIndex) ~= "nil"
+end
+
 local function ApplyTextStyle(text)
 	local key = text.styleKey
 	local font, size, outline = ns.GetTextOption(key, "font"), ns.GetTextOption(key, "size"), ns.GetTextOption(key, "outline")
@@ -230,6 +250,7 @@ local function UpdateVisibility(text)
 	if text.surname then
 		text.surname:SetShown(shown and text.usesSurname)
 		text.level:SetShown(shown and text.usesSurname and text.levelValue ~= nil)
+		text.marker:SetShown(shown and text.usesSurname and HasMarker(text))
 	end
 	hoverTexts[text] = mouseover and ns.GetTextOption(key, "enabled") or nil
 	hoverWatcher:SetShown(next(hoverTexts) ~= nil)
@@ -324,6 +345,9 @@ local function LayoutName(text)
 	-- A name sits on its box, over the bar. Under a bar turned upside down (an arrangement plugin's
 	-- lower frame) the box is under the bar, and the name hangs from it instead.
 	local edge = text.hangsDown and "TOP" or "BOTTOM"
+	local hasMarker = HasMarker(text)
+	local markerSize = math.floor(ns.GetTextOption(text.styleKey, "size") * MARKER_SCALE + 0.5)
+	local markerWidth = hasMarker and markerSize + MARKER_GAP or 0
 	local useRow = ns.db.showSurnames and not issecretvalue(name) and not issecretvalue(surname)
 		and surname ~= nil and surname ~= ""
 	if useRow then
@@ -337,7 +361,7 @@ local function LayoutName(text)
 			text.remeasure = true
 		else
 			text.measured = { nameWidth, surnameWidth, levelWidth }
-			local total = nameWidth + NAME_GAP + surnameWidth + levelWidth
+			local total = markerWidth + nameWidth + NAME_GAP + surnameWidth + levelWidth
 			-- The first name only gets a fixed width when it has to shorten. Otherwise it sizes itself,
 			-- so a width measured wrong can only put the row off centre, never hide the name.
 			if boxWidth > 0 and total > boxWidth then
@@ -346,13 +370,18 @@ local function LayoutName(text)
 			else
 				text:SetWidth(0)
 			end
-			text:SetPoint(edge .. "LEFT", box, edge, -total / 2, 0)
+			text:SetPoint(edge .. "LEFT", box, edge, markerWidth - total / 2, 0)
+			if hasMarker then
+				text.marker:SetFormattedText(MARKER_ICON, text.markerIndex, markerSize, markerSize)
+			end
 		end
 	end
 	if not useRow then
 		text:SetPoint(edge .. "LEFT", box, edge .. "LEFT")
 		text:SetPoint(edge .. "RIGHT", box, edge .. "RIGHT")
-		if level ~= nil then
+		if hasMarker then
+			text:SetFormattedText(MARKER_AND_NAME, text.markerIndex, markerSize, markerSize, name)
+		elseif level ~= nil then
 			text:SetFormattedText("%s |cffffff00%d|r", name, level)
 		else
 			text:SetText(name)
@@ -487,14 +516,16 @@ function ns.CreateNameText(parent, key, hoverRegion)
 	text.level:SetWordWrap(false)
 	text.level:SetTextColor(LEVEL_COLOR[1], LEVEL_COLOR[2], LEVEL_COLOR[3])
 	text.level:SetPoint("BOTTOMLEFT", text.surname, "BOTTOMRIGHT", NAME_GAP, 0)
+	text.marker = CreateMarker(parent, text)
 	Register(text)
 	table.insert(nameTexts, text)
 	return text
 end
 
--- name and surname straight from UnitName, which can be secret. level is for the player's own name.
-function ns.ShowName(text, name, surname, level)
-	text.firstName, text.lastName, text.levelValue = name, surname, level
+-- name and surname straight from UnitName, which can be secret. level is for the player's own name, and
+-- marker, straight from GetRaidTargetIndex, for everyone else's.
+function ns.ShowName(text, name, surname, level, marker)
+	text.firstName, text.lastName, text.levelValue, text.markerIndex = name, surname, level, marker
 	LayoutName(text)
 	if text.usesSurname or text.remeasure then
 		text.settleUntil = GetTime() + NEW_NAME_SETTLE_SECONDS

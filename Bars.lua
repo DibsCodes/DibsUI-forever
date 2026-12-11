@@ -702,13 +702,15 @@ local function CreateTargetName(button)
 	overlay:RegisterUnitEvent("UNIT_FACTION", "target")
 	overlay:RegisterUnitEvent("UNIT_LEVEL", "target")
 	overlay:RegisterEvent("PLAYER_LEVEL_UP")
+	overlay:RegisterEvent("RAID_TARGET_UPDATE")
 	overlay:RegisterEvent("PLAYER_TARGET_CHANGED")
 	overlay:RegisterEvent("PLAYER_ENTERING_WORLD")
 	overlay:SetScript("OnEvent", function()
 		if not UnitExists("target") then
 			return
 		end
-		ns.ShowName(name, UnitName("target"))
+		local firstName, surname = UnitName("target")
+		ns.ShowName(name, firstName, surname, nil, GetRaidTargetIndex("target"))
 		UpdateTargetNameColor(name, "target")
 		UpdateTargetLevel(level, "target")
 	end)
@@ -878,7 +880,8 @@ local function CreateTargetOfTarget(wing)
 		if exists then
 			UpdateHealth(bar, unit, interpolation)
 			UpdateTargetColor(bar, unit)
-			ns.ShowName(name, UnitName(unit))
+			local firstName, surname = UnitName(unit)
+			ns.ShowName(name, firstName, surname, nil, GetRaidTargetIndex(unit))
 			UpdateTargetNameColor(name, unit)
 			UpdateTargetLevel(level, unit)
 		end
